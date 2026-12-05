@@ -43,8 +43,15 @@ class ValueTableModel(QAbstractTableModel):
     def columnCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.table.columns)
 
+    def _gone(self, row, column):
+        """A cell the table no longer has: a view that has not been told yet
+        (e.g. a window closed right after Remove column) can still ask for it
+        while Qt redraws - it gets nothing instead of an IndexError."""
+        return not (0 <= column < len(self.table.columns)
+                    and (row is None or 0 <= row < self.table.n_rows))
+
     def data(self, index, role=Qt.DisplayRole):
-        if not index.isValid():
+        if not index.isValid() or self._gone(index.row(), index.column()):
             return None
         col = self.table.columns[index.column()]
         v = self.table.value(index.row(), index.column())
@@ -63,6 +70,8 @@ class ValueTableModel(QAbstractTableModel):
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         if orientation == Qt.Vertical:
             return f'sp{section + 1}' if role == Qt.DisplayRole else None
+        if self._gone(None, section):
+            return None
         col = self.table.columns[section]
         if role == Qt.DisplayRole:
             return col.title if col.kind == 'name' else f'{col.name}\n{self._fit(col.title, section)}'

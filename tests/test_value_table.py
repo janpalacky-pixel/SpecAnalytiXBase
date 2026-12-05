@@ -37,6 +37,25 @@ def test_columns_from_the_spectra():
     assert t.row_names() == ['sp1', 'sp2', 'sp3', 'sp4']
 
 
+def test_a_view_that_still_counts_a_removed_column_gets_nothing_for_it():
+    """A table view not yet told that a column is gone (a window closed right
+    after its column was removed) can still ask for that column while Qt
+    redraws: it gets nothing instead of an IndexError in a Qt slot. The
+    GitHub nightly failed so on 11-24 and 12-04 (4 x IndexError in
+    value_table_panel.py, headerData), in whichever later test let Qt redraw."""
+    from PyQt5.QtCore import Qt
+    from src.views.dialogs.data_analysis.value_table_panel import ValueTableModel
+    t = ValueTable.from_spectra(_spectra())
+    t.add_formula('n1 * 2')
+    model = ValueTableModel(t)
+    last = model.columnCount() - 1
+    t.remove_column(t.columns[last].name)          # no refresh: the view does not know yet
+    assert model.headerData(last, Qt.Horizontal) is None
+    assert model.data(model.createIndex(0, last)) is None
+    assert model.data(model.createIndex(99, 0)) is None
+    assert model.headerData(0, Qt.Horizontal) == 'Spectrum'    # the others as before
+
+
 def test_values_as_in_group_statistics():
     sp = _spectra()
     t = ValueTable.from_spectra(sp)

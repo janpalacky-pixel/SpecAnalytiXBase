@@ -165,6 +165,7 @@ def test_the_data_table_remembers_its_columns():
     assert [c.name for c in other.values.table.columns][-2:] == ['v1', 'f1']
     # a removed column is forgotten
     other.values.table.remove_column('f1')
+    other.values.model.refresh()                 # as Remove column does: the view is told
     other.reject()
     last = _dialog(_cd(), owner)
     assert [c.name for c in last.values.table.columns][-1] == 'v1'
