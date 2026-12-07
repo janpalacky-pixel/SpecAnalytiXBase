@@ -56,3 +56,7 @@ tools/help_pictures/cache/
 
 # VS Code settings of each computer (e.g. launch.json for F5)
 .vscode/
+
+# data folders that are links (junctions) into Proton Drive - ignored as links too
+/Claude outputs
+/dev_notes
